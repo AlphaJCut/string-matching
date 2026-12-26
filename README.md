@@ -165,6 +165,14 @@ Thêm `--quick` vào cả hai lệnh để chạy thử vài giây, kết quả 
 - `results/dataset_stats.csv`: kích thước và bảng chữ cái của từng văn bản
 - `results/source_sha256.csv`: SHA-256 của file gốc
 
+### 5. Thử với văn bản tự nhập
+
+```bash
+python src/string_matching.py
+```
+
+Chọn một thuật toán hoặc chạy cả 4, rồi nhập văn bản và mẫu để xem vị trí khớp và số phép so ký tự.
+
 **Lưu ý:** nếu gặp `UnicodeEncodeError` khi in tiếng Việt trên Windows, gõ `$env:PYTHONUTF8=1` rồi chạy lại.
 
 ## 📁 Cấu trúc thư mục
@@ -173,6 +181,7 @@ Thêm `--quick` vào cả hai lệnh để chạy thử vài giây, kết quả 
 string-matching/
 ├── src/
 │   ├── algorithms.py          # 4 thuật toán
+│   ├── string_matching.py     # Nhập văn bản, mẫu và chạy thử
 │   ├── test_correctness.py    # Kiểm thử
 │   ├── prepare_data.py        # Làm sạch dữ liệu
 │   ├── benchmark.py           # Đo thời gian, đếm phép so sánh
