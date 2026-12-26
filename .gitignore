@@ -2,7 +2,8 @@
 raw_sources/
 large.zip
 
-# Kết quả tự sinh ra khi chạy code
+# Dữ liệu và kết quả tự sinh ra khi chạy code
+data/
 results/
 
 # Python

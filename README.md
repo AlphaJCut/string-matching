@@ -109,7 +109,7 @@ Mỗi lần mở cửa sổ PowerShell hoặc Terminal mới cần kích hoạt 
 
 ### 3. Tải dữ liệu
 
-Các lệnh dưới đây tạo thư mục `raw_sources/` gồm `bible.txt`, `E.coli` và `viwiki/`. File `large.zip` lấy từ bản lưu trên Internet Archive, vì [trang gốc](https://corpus.canterbury.ac.nz/resources/large.zip) có lúc không truy cập được.
+Repo chỉ có code, không kèm dữ liệu, nên cần tải file gốc trước khi chạy. Các lệnh dưới đây tạo thư mục `raw_sources/` gồm `bible.txt`, `E.coli` và `viwiki/`. File `large.zip` lấy từ bản lưu trên Internet Archive, vì [trang gốc](https://corpus.canterbury.ac.nz/resources/large.zip) có lúc không truy cập được.
 
 **Windows (PowerShell):**
 
@@ -148,6 +148,8 @@ python src/test_correctness.py
 ```bash
 python src/prepare_data.py
 ```
+
+Lệnh này đọc file gốc trong `raw_sources/` rồi tạo thư mục `data/`. Phải chạy trước khi đo.
 
 ### 3. Đo thời gian và vẽ đồ thị
 
@@ -189,7 +191,7 @@ string-matching/
 │   ├── benchmark.py           # Đo thời gian, đếm phép so sánh
 │   └── plot_results.py        # Tổng hợp số liệu, vẽ đồ thị
 ├── raw_sources/               # File gốc tự tải, không đưa lên GitHub
-├── data/                      # Dữ liệu đã làm sạch
+├── data/                      # Dữ liệu đã làm sạch, tạo ra khi chạy, không đưa lên GitHub
 ├── results/                   # Tạo ra khi chạy, không đưa lên GitHub
 │   ├── raw_results.csv        # Số liệu từng lần đo
 │   ├── summary.csv            # Trung bình, độ lệch chuẩn
