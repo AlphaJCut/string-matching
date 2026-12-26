@@ -2,8 +2,8 @@
 raw_sources/
 large.zip
 
-# Kết quả chạy thử, không phải số liệu của nhóm
-results/quick/
+# Kết quả tự sinh ra khi chạy code
+results/
 
 # Python
 __pycache__/

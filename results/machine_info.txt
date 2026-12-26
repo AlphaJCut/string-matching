@@ -1,5 +1,0 @@
-Python: CPython 3.11.9
-Hệ điều hành: Windows-10-10.0.26300-SP0
-CPU: Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
-Số nhân logic: 20
-Thời điểm đo: 2026-12-25 17:35:01

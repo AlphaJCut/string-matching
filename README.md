@@ -21,7 +21,7 @@ Cột "Tốt nhất" xét khi mẫu không có trong văn bản, riêng Horspool
 
 ### Kết quả đo
 
-Thời gian trung bình (ms) ở n = 640.000, m = 50, lấy từ `results/summary.csv`:
+Thời gian trung bình (ms) ở n = 640.000, m = 50, đo trên máy của nhóm:
 
 | Bộ dữ liệu | Vét cạn | Rabin–Karp | KMP | Horspool |
 | :--- | :--- | :--- | :--- | :--- |
@@ -64,7 +64,7 @@ Ngoài ra có 3 bộ xấu nhất tự sinh, T = `'a' * n`:
 - DNA: bỏ dòng `>`, viết hoa, chỉ giữ A, C, G, T.
 - File tạo ra lưu UTF-8 không BOM.
 
-**SHA-256 của file gốc** (lấy từ `results/source_sha256.csv`):
+**SHA-256 của file gốc** (để đối chiếu với `results/source_sha256.csv` sau khi chạy):
 
 | Nguồn | SHA-256 |
 | :--- | :--- |
@@ -160,6 +160,8 @@ Thêm `--quick` vào cả hai lệnh để chạy thử vài giây, kết quả 
 
 ### 4. Xem kết quả
 
+Repo không kèm sẵn kết quả. Thư mục `results/` được tạo ra sau khi chạy lần lượt bước 2 và bước 3:
+
 - `results/summary.csv`: thời gian và số phép so sánh trung bình, độ lệch chuẩn
 - `results/figures/`: 7 đồ thị, mỗi bộ dữ liệu một hình
 - `results/dataset_stats.csv`: kích thước và bảng chữ cái của từng văn bản
@@ -188,7 +190,7 @@ string-matching/
 │   └── plot_results.py        # Tổng hợp số liệu, vẽ đồ thị
 ├── raw_sources/               # File gốc tự tải, không đưa lên GitHub
 ├── data/                      # Dữ liệu đã làm sạch
-├── results/
+├── results/                   # Tạo ra khi chạy, không đưa lên GitHub
 │   ├── raw_results.csv        # Số liệu từng lần đo
 │   ├── summary.csv            # Trung bình, độ lệch chuẩn
 │   ├── dataset_stats.csv      # Thống kê từng văn bản
