@@ -1,4 +1,4 @@
-"""Làm sạch file gốc trong raw_sources/ và tạo dữ liệu trong data/."""
+"""Làm sạch file gốc trong raw_sources/ và tạo bộ test trong tests/."""
 
 import csv
 import hashlib
@@ -15,31 +15,44 @@ SEED = 42
 NORMAL_SIZES = [5000, 10000, 20000, 40000, 80000, 160000, 320000, 640000]
 NORMAL_M = 50
 
+# mỗi mức n có 5 mẫu
+PATTERNS_PER_SIZE = 5
+
 # bộ xấu nhất chạy O(n^2) nên n nhỏ hơn
 WORST_SIZES = [1000, 2000, 4000, 6000, 8000, 10000, 12000, 16000]
 
 NORMAL_DATASETS = ["english", "vietnamese", "dna", "binary"]
+BEST_DATASET = "best"
 WORST_DATASETS = ["worst_bf", "worst_rk", "worst_bmh"]
+
+# ký tự khác 'a' để tạo 5 mẫu khác nhau
+OTHER_LETTERS = ["b", "c", "d", "e", "f"]
+# mã các ký tự này hơn kém mã của 'a' một bội của 13 nên với q = 13 luôn trùng mã băm
+COLLISION_LETTERS = ["n", "T", "G", ":", "-"]
 
 # cắt mẫu ở nhiều chỗ khác nhau trong văn bản
 PATTERN_POSITIONS = [0.20, 0.50, 0.75, 0.90]
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "raw_sources"
-DATA_DIR = ROOT / "data"
+TESTS_DIR = ROOT / "tests"
 RESULTS_DIR = ROOT / "results"
 
 
+def pattern_length(dataset, n):
+    if dataset in WORST_DATASETS:
+        return n // 10
+    return NORMAL_M
+
+
+# tên tệp ghi luôn loại dữ liệu và kích thước
 def text_path(dataset, n):
-    return DATA_DIR / dataset / f"{dataset}_{n // 1000}k.txt"
+    return TESTS_DIR / dataset / f"{dataset}_n{n}.txt"
 
 
-def patterns_path(dataset):
-    return DATA_DIR / dataset / "patterns_m50.txt"
-
-
-def worst_pattern_path(dataset, n):
-    return DATA_DIR / dataset / f"{dataset}_{n // 1000}k_pattern.txt"
+def patterns_path(dataset, n):
+    m = pattern_length(dataset, n)
+    return TESTS_DIR / dataset / f"{dataset}_n{n}_m{m}_patterns.txt"
 
 
 def write_text(path, text):
@@ -47,6 +60,11 @@ def write_text(path, text):
     # newline="" để Windows không đổi ký tự xuống dòng
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
+
+
+def write_patterns(path, patterns):
+    # mỗi dòng một mẫu
+    write_text(path, "\n".join(patterns) + "\n")
 
 
 def write_csv(path, header, rows):
@@ -210,35 +228,51 @@ def save_normal_dataset(dataset, full_text):
                          f"cần ít nhất {max(NORMAL_SIZES)}.")
     rng = random.Random(SEED)
     stats = []
-    pattern_lines = []
     for n in NORMAL_SIZES:
         # các mức n cắt từ cùng một văn bản nên so được với nhau
         text = full_text[:n]
         write_text(text_path(dataset, n), text)
-        for pattern in make_patterns(text, NORMAL_M, rng):
-            pattern_lines.append(f"{n}\t{pattern}\n")
+        write_patterns(patterns_path(dataset, n), make_patterns(text, NORMAL_M, rng))
         stats.append([dataset, n, len(text.encode("utf-8")), len(set(text)),
                       round(effective_alphabet_size(text), 4)])
-    write_text(patterns_path(dataset), "".join(pattern_lines))
     return stats
+
+
+def save_best_dataset():
+    """Tạo bộ tốt nhất: ký tự của mẫu không có trong văn bản."""
+    for n in NORMAL_SIZES:
+        patterns = []
+        for letter in OTHER_LETTERS:
+            # so 1 ký tự là biết sai, Horspool còn nhảy luôn m ô
+            patterns.append(letter * NORMAL_M)
+        write_text(text_path(BEST_DATASET, n), "a" * n)
+        write_patterns(patterns_path(BEST_DATASET, n), patterns)
+
+
+def make_worst_patterns(dataset, m):
+    """5 mẫu xấu nhất, chỉ khác nhau ở một ký tự."""
+    patterns = []
+    for k in range(PATTERNS_PER_SIZE):
+        if dataset == "worst_bf":
+            # vét cạn khớp m-1 ký tự rồi mới sai
+            pattern = "a" * (m - 1) + OTHER_LETTERS[k]
+        elif dataset == "worst_rk":
+            # cửa sổ nào cũng trùng mã băm với q = 13, so tới ký tự cuối mới sai
+            pattern = "a" * (m - 1) + COLLISION_LETTERS[k]
+        else:
+            # Horspool so tới đầu mẫu mới sai, rồi chỉ dịch được 1 ô
+            pattern = OTHER_LETTERS[k] + "a" * (m - 1)
+        patterns.append(pattern)
+    return patterns
 
 
 def save_worst_datasets():
     """Tạo 3 bộ xấu nhất với m = n // 10."""
-    for n in WORST_SIZES:
-        m = n // 10
-        text = "a" * n
-        patterns = {
-            # vét cạn khớp m-1 ký tự rồi mới sai
-            "worst_bf": "a" * (m - 1) + "b",
-            # ord('n') - ord('a') = 13 nên với q = 13 luôn trùng mã băm
-            "worst_rk": "a" * (m - 1) + "n",
-            # Horspool so tới đầu mẫu mới sai, rồi chỉ dịch được 1 ô
-            "worst_bmh": "b" + "a" * (m - 1),
-        }
-        for dataset in WORST_DATASETS:
-            write_text(text_path(dataset, n), text)
-            write_text(worst_pattern_path(dataset, n), patterns[dataset])
+    for dataset in WORST_DATASETS:
+        for n in WORST_SIZES:
+            m = pattern_length(dataset, n)
+            write_text(text_path(dataset, n), "a" * n)
+            write_patterns(patterns_path(dataset, n), make_worst_patterns(dataset, m))
 
 
 def main():
@@ -256,8 +290,9 @@ def main():
     for dataset in NORMAL_DATASETS:
         stats += save_normal_dataset(dataset, texts[dataset])
         print(f"Đã tạo bộ {dataset}")
+    save_best_dataset()
     save_worst_datasets()
-    print("Đã tạo 3 bộ xấu nhất")
+    print("Đã tạo bộ tốt nhất và 3 bộ xấu nhất")
 
     write_csv(RESULTS_DIR / "dataset_stats.csv",
               ["dataset", "n", "utf8_bytes", "alphabet_size", "effective_alphabet"], stats)

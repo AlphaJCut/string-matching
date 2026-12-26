@@ -1,14 +1,18 @@
 """Kiểm thử 4 thuật toán."""
 
+import csv
 import random
 import sys
 import unicodedata
 
 from algorithms import brute_force, rabin_karp, kmp, horspool, build_lps
+from prepare_data import OTHER_LETTERS, TESTS_DIR, WORST_DATASETS, make_worst_patterns
 
 SEED = 42
 
 RANDOM_CASES = 2000
+
+SMALL_TESTS_PATH = TESTS_DIR / "small" / "small_n0-n54_dap_an.csv"
 
 
 def expected_positions(text, pattern):
@@ -55,6 +59,27 @@ def check_all(text, pattern):
             check_equal(result["spurious_hits"], 0, case + ", spurious_hits")
 
     return expected
+
+
+def test_small_file():
+    """Chạy bộ test nhỏ, đáp án ghi sẵn trong tệp."""
+    with open(SMALL_TESTS_PATH, encoding="utf-8", newline="") as f:
+        cases = list(csv.DictReader(f))
+
+    for case in cases:
+        name = f"tệp test nhỏ, ca {case['id']}"
+        text = case["text"]
+        pattern = case["pattern"]
+        check_equal(len(text), int(case["n"]), name + ", n")
+        check_equal(len(pattern), int(case["m"]), name + ", m")
+
+        # cột positions ghi các vị trí khớp, cách nhau bằng dấu cách
+        positions = []
+        for value in case["positions"].split():
+            positions.append(int(value))
+        check_equal(check_all(text, pattern), positions, name)
+
+    print(f"     {len(cases)} ca trong {SMALL_TESTS_PATH.name}")
 
 
 def test_pattern_longer_than_text():
@@ -165,11 +190,46 @@ def test_worst_case_counts():
     check_equal(large_q["comparisons"], 0, "phép so với q lớn")
 
 
+def test_best_case_counts():
+    n = 1000
+    m = 50
+    text = "a" * n
+    for letter in OTHER_LETTERS:
+        pattern = letter * m
+        check_equal(check_all(text, pattern), [], "bộ tốt nhất không có chỗ khớp")
+        check_equal(brute_force(text, pattern)["comparisons"], n - m + 1, "vét cạn tốt nhất")
+        check_equal(rabin_karp(text, pattern)["comparisons"], 0, "Rabin-Karp tốt nhất")
+        check_equal(kmp(text, pattern)["comparisons"], n, "KMP tốt nhất")
+        check_equal(horspool(text, pattern)["comparisons"], n // m, "Horspool tốt nhất")
+
+
+def test_worst_patterns():
+    """Cả 5 mẫu của mỗi bộ xấu nhất đều phải ra số phép so lớn nhất."""
+    n = 1000
+    m = n // 10
+    most = (n - m + 1) * m
+    text = "a" * n
+    for dataset in WORST_DATASETS:
+        patterns = make_worst_patterns(dataset, m)
+        check_equal(len(set(patterns)), 5, f"{dataset}, số mẫu khác nhau")
+        for pattern in patterns:
+            check_all(text, pattern)
+            if dataset == "worst_bf":
+                result = brute_force(text, pattern)
+            elif dataset == "worst_rk":
+                result = rabin_karp(text, pattern, q=13)
+                check_equal(result["spurious_hits"], n - m + 1, "xung đột với q = 13")
+            else:
+                result = horspool(text, pattern)
+            check_equal(result["comparisons"], most, f"{dataset}, số phép so")
+
+
 def main():
     # để Windows in được tiếng Việt
     sys.stdout.reconfigure(encoding="utf-8")
 
     tests = [
+        ("Bộ test nhỏ có đáp án", test_small_file),
         ("m > n", test_pattern_longer_than_text),
         ("m == n", test_same_length),
         ("Mẫu rỗng", test_empty_pattern),
@@ -180,7 +240,9 @@ def main():
         ("Ngẫu nhiên", test_random),
         ("Bảng lps của KMP", test_lps),
         ("Đếm phép so, ví dụ nhỏ", test_comparisons_small_example),
+        ("Đếm phép so, bộ tốt nhất", test_best_case_counts),
         ("Đếm phép so, bộ xấu nhất", test_worst_case_counts),
+        ("Đủ 5 mẫu cho mỗi bộ xấu nhất", test_worst_patterns),
     ]
 
     for name, test_function in tests:

@@ -1,0 +1,17 @@
+id,loai,n,m,text,pattern,positions
+1,m > n,3,4,abc,abcd,
+2,văn bản rỗng,0,1,,a,
+3,mẫu rỗng,3,0,abc,,
+4,"m = n, khớp",3,3,abc,abc,0
+5,"m = n, không khớp",3,3,abc,abd,
+6,một ký tự,6,1,banana,a,1 3 5
+7,không tồn tại,12,3,ACGTACGTACGT,GGG,
+8,khớp ở đầu và cuối,9,3,xyz123xyz,xyz,0 6
+9,chồng lấn,5,2,aaaaa,aa,0 1 2 3
+10,chồng lấn,7,3,abababa,aba,0 2 4
+11,nhị phân,10,4,0110110110,0110,0 3 6
+12,DNA,14,4,GATTACAGATTACA,ATTA,1 8
+13,KMP phải lùi nhiều lần,10,6,aabaabaaab,aabaaa,3
+14,Rabin-Karp xung đột với q = 13,8,3,aaaaaaaa,aan,
+15,tiếng Anh,37,3,she sells sea shells by the sea shore,sea,10 28
+16,tiếng Việt,54,6,"Trường học của trường em ở trường làng, đường rất đẹp.",trường,15 27

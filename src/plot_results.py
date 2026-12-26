@@ -9,8 +9,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import LogLocator
 
-from benchmark import RUNS
-from prepare_data import NORMAL_DATASETS, RESULTS_DIR, WORST_DATASETS, write_csv
+from benchmark import RUNS, read_text
+from prepare_data import (BEST_DATASET, NORMAL_DATASETS, RESULTS_DIR, WORST_DATASETS,
+                          effective_alphabet_size, text_path, write_csv)
 
 # cỡ chữ to để chèn vào Word vẫn đọc được
 plt.rcParams["font.size"] = 11
@@ -20,6 +21,7 @@ DATASET_TITLES = {
     "vietnamese": "Tiếng Việt, m = 50",
     "dna": "DNA, m = 50",
     "binary": "Nhị phân, m = 50",
+    "best": "T = aa...a, P = bb...b, m = 50",
     "worst_bf": "T = aa...a, P = aa...ab, m = n/10",
     "worst_rk": "T = aa...a, P = aa...an, m = n/10",
     "worst_bmh": "T = aa...a, P = ba...aa, m = n/10",
@@ -31,6 +33,14 @@ STYLES = {
     "rabin_karp_q13": ("Rabin–Karp, q = 13", "#444444"),
     "kmp": ("KMP", "#10b981"),
     "horspool": ("BMH", "#9d174d"),
+}
+
+# kiểu điểm và kiểu nét trong đồ thị so sánh chung
+LINE_STYLES = {
+    "brute_force": ("o", "-"),
+    "rabin_karp": ("s", "--"),
+    "kmp": ("^", "-."),
+    "horspool": ("D", ":"),
 }
 
 # các trường hợp so với đường c*n^2, còn lại so với c*n
@@ -102,10 +112,13 @@ def save_summary(path, summary):
                      "comparisons_mean", "comparisons_std"], rows)
 
 
-def read_effective_alphabet():
+def read_effective_alphabet(summary):
+    """Tính kích thước bảng chữ cái hiệu dụng của các bộ thường đã đo."""
     result = {}
-    for row in read_rows(RESULTS_DIR / "dataset_stats.csv"):
-        result[(row["dataset"], int(row["n"]))] = float(row["effective_alphabet"])
+    for dataset, algorithm, n in summary:
+        if dataset in NORMAL_DATASETS and (dataset, n) not in result:
+            text = read_text(text_path(dataset, n))
+            result[(dataset, n)] = round(effective_alphabet_size(text), 4)
     return result
 
 
@@ -140,8 +153,8 @@ def plain_number(value, position):
     return f"{value:g}".replace(".", ",")
 
 
-def draw_panel(ax, dataset, algorithm, summary, effective, quantity):
-    """Vẽ một ô: thời gian hoặc số phép so sánh của một giải thuật."""
+def get_series(summary, dataset, algorithm, quantity):
+    """Lấy n, trung bình và độ lệch chuẩn của một giải thuật."""
     sizes = []
     means = []
     stds = []
@@ -150,11 +163,20 @@ def draw_panel(ax, dataset, algorithm, summary, effective, quantity):
             sizes.append(n)
             means.append(s[quantity + "_mean"])
             stds.append(s[quantity + "_std"])
+    return sizes, means, stds
 
+
+def clean_axes(ax):
     ax.grid(True, color="#dddddd", linewidth=0.6)
     ax.set_axisbelow(True)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
+
+
+def draw_panel(ax, dataset, algorithm, summary, effective, quantity):
+    """Vẽ một ô: thời gian hoặc số phép so sánh của một giải thuật."""
+    sizes, means, stds = get_series(summary, dataset, algorithm, quantity)
+    clean_axes(ax)
 
     # thang log không vẽ được số 0
     if min(means) == 0:
@@ -222,6 +244,50 @@ def draw_dataset(dataset, summary, effective, path, quick):
     plt.close(fig)
 
 
+def draw_comparison(dataset, summary, path, log_scale, quick):
+    """Vẽ chung 4 giải thuật: ô trái là thời gian, ô phải là số phép so sánh."""
+    # 15 cm x 8,5 cm để chèn vào Word không phải thu nhỏ
+    fig, axes = plt.subplots(1, 2, figsize=(5.9, 3.35), layout="constrained")
+    panels = [("time", "Thời gian (ms)"), ("comparisons", "Số phép so sánh")]
+    for ax, (quantity, title) in zip(axes, panels):
+        clean_axes(ax)
+        for algorithm, (marker, line) in LINE_STYLES.items():
+            sizes, means, stds = get_series(summary, dataset, algorithm, quantity)
+            name, color = STYLES[algorithm]
+            # thang log không vẽ được số 0
+            if log_scale and min(means) == 0:
+                ax.text(0.97, 0.47, f"{name}: 0 phép so sánh", transform=ax.transAxes,
+                        ha="right", va="center", fontsize=9)
+                continue
+            # vét cạn hay trùng chỗ với KMP nên vẽ điểm to hơn
+            size = 5
+            if algorithm == "brute_force":
+                size = 8
+            ax.plot(sizes, means, label=name, color=color, marker=marker, linestyle=line,
+                    markersize=size, linewidth=1.6)
+        if log_scale:
+            ax.set_xscale("log")
+            ax.set_yscale("log")
+            ax.minorticks_off()
+            ax.set_xlabel("n (hai trục dùng thang log)", fontsize=10)
+        else:
+            ax.set_xlabel("n", fontsize=10)
+        ax.xaxis.set_major_formatter(plain_number)
+        ax.yaxis.set_major_formatter(plain_number)
+        ax.tick_params(labelsize=9)
+        ax.set_title(title, fontsize=10.5)
+
+    handles, names = axes[0].get_legend_handles_labels()
+    fig.legend(handles, names, loc="outside lower center", ncols=4, frameon=False, fontsize=9.5,
+               handlelength=3)
+    title = DATASET_TITLES[dataset]
+    if quick:
+        title += "\nCHẠY THỬ, KHÔNG DÙNG LÀM KẾT QUẢ"
+    fig.suptitle(title, fontsize=11)
+    fig.savefig(path, dpi=300)
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Vẽ đồ thị từ raw_results.csv")
     parser.add_argument("--quick", action="store_true", help="vẽ từ kết quả chạy nhanh")
@@ -233,13 +299,18 @@ def main():
     figures_dir = folder / "figures"
 
     summary = summarize(read_rows(folder / "raw_results.csv"))
-    effective = read_effective_alphabet()
+    effective = read_effective_alphabet(summary)
     save_summary(folder / "summary.csv", summary)
     figures_dir.mkdir(parents=True, exist_ok=True)
-    for dataset in NORMAL_DATASETS + WORST_DATASETS:
+    for dataset in NORMAL_DATASETS + [BEST_DATASET] + WORST_DATASETS:
         path = figures_dir / f"{dataset}.png"
         draw_dataset(dataset, summary, effective, path, args.quick)
         print(f"Đã vẽ {path}")
+
+    # bộ thường tăng tuyến tính nên dùng thang thường, bộ xấu nhất chênh nhiều nên dùng thang log
+    draw_comparison("english", summary, figures_dir / "compare_english.png", False, args.quick)
+    draw_comparison("worst_bf", summary, figures_dir / "compare_worst_bf.png", True, args.quick)
+    print("Đã vẽ 2 đồ thị so sánh chung")
 
 
 if __name__ == "__main__":

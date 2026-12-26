@@ -1,0 +1,2 @@
+# giữ nguyên từng byte của bộ test, không đổi ký tự xuống dòng
+tests/** -text

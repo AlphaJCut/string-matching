@@ -6,8 +6,8 @@ import platform
 import time
 
 from algorithms import brute_force, horspool, kmp, rabin_karp
-from prepare_data import (NORMAL_DATASETS, NORMAL_SIZES, RESULTS_DIR, WORST_DATASETS,
-                          WORST_SIZES, patterns_path, text_path, worst_pattern_path, write_csv)
+from prepare_data import (BEST_DATASET, NORMAL_DATASETS, NORMAL_SIZES, RESULTS_DIR,
+                          WORST_DATASETS, WORST_SIZES, patterns_path, text_path, write_csv)
 
 RUNS = 5
 
@@ -49,14 +49,13 @@ def read_text(path):
         return f.read()
 
 
-def load_normal_patterns(dataset, n):
+def load_patterns(dataset, n):
+    """Đọc các mẫu, mỗi dòng một mẫu."""
     patterns = []
-    for line in read_text(patterns_path(dataset)).split("\n"):
-        if line == "":
-            continue
-        size, pattern = line.split("\t")
-        if int(size) == n:
-            patterns.append(pattern)
+    for line in read_text(patterns_path(dataset, n)).splitlines():
+        # không dùng strip() vì mẫu có thể bắt đầu bằng dấu cách
+        if line != "":
+            patterns.append(line)
     return patterns
 
 
@@ -118,23 +117,20 @@ def main():
 
     begin = time.perf_counter()
     rows = []
-    for dataset in NORMAL_DATASETS:
-        for n in normal_sizes:
-            text = read_text(text_path(dataset, n))
-            patterns = load_normal_patterns(dataset, n)
-            if args.quick:
-                patterns = [patterns[0], patterns[-1]]
-            rows += measure(dataset, text, patterns, ALGORITHMS)
-            print(f"Xong {dataset}, n = {n}")
-
-    for dataset in WORST_DATASETS:
+    for dataset in NORMAL_DATASETS + [BEST_DATASET] + WORST_DATASETS:
+        sizes = normal_sizes
+        if dataset in WORST_DATASETS:
+            sizes = worst_sizes
         algorithms = ALGORITHMS
         if dataset == "worst_rk":
             algorithms = COLLISION_ALGORITHMS
-        for n in worst_sizes:
+
+        for n in sizes:
             text = read_text(text_path(dataset, n))
-            pattern = read_text(worst_pattern_path(dataset, n))
-            rows += measure(dataset, text, [pattern], algorithms)
+            patterns = load_patterns(dataset, n)
+            if args.quick:
+                patterns = [patterns[0], patterns[-1]]
+            rows += measure(dataset, text, patterns, algorithms)
             print(f"Xong {dataset}, n = {n}")
 
     # đo xong hết mới ghi, lỗi giữa chừng thì file cũ vẫn còn

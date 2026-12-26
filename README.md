@@ -15,7 +15,8 @@ Cột "Tốt nhất" xét khi mẫu không có trong văn bản, riêng Horspool
 
 - **Rabin–Karp:** d = 65536, q = 10^9 + 7, đối chứng với q = 13
 - **Bộ thường:** 8 mức n từ 5.000 đến 640.000, m = 50, mỗi mức 5 mẫu
-- **Bộ xấu nhất:** 8 mức n từ 1.000 đến 16.000, m = n // 10
+- **Bộ tốt nhất:** 8 mức n từ 5.000 đến 640.000, m = 50, mỗi mức 5 mẫu
+- **Bộ xấu nhất:** 8 mức n từ 1.000 đến 16.000, m = n // 10, mỗi mức 5 mẫu
 - **Số lần đo:** 5 lần mỗi mẫu
 - **Seed:** 42
 
@@ -29,6 +30,7 @@ Thời gian trung bình (ms) ở n = 640.000, m = 50, đo trên máy của nhóm
 | Tiếng Việt | 40,63 | 104,44 | 34,44 | 3,02 |
 | DNA | 48,45 | 97,22 | 43,72 | 18,52 |
 | Nhị phân | 71,99 | 96,35 | 54,92 | 55,82 |
+| Tốt nhất | 38,87 | 100,67 | 32,43 | 1,54 |
 
 ### Cấu hình máy đo
 
@@ -49,13 +51,14 @@ Thời gian trung bình (ms) ở n = 640.000, m = 50, đo trên máy của nhóm
 | Tiếng Việt | [corpus.viwiki](https://github.com/undertheseanlp/corpus.viwiki), commit `0b727cc` | Kho không ghi; nội dung từ Wikipedia tiếng Việt (CC BY-SA) |
 | Nhị phân | Sinh ngẫu nhiên đều `0` và `1` | Không có |
 
-Ngoài ra có 3 bộ xấu nhất tự sinh, T = `'a' * n`:
+Ngoài ra có 1 bộ tốt nhất và 3 bộ xấu nhất tự sinh, T = `'a' * n`:
 
-| Bộ | Mẫu P | Mục đích |
+| Bộ | 5 mẫu P | Mục đích |
 | :--- | :--- | :--- |
-| `worst_bf` | `'a' * (m-1) + 'b'` | Trường hợp xấu nhất của Vét cạn |
-| `worst_rk` | `'a' * (m-1) + 'n'` | Mọi cửa sổ xung đột băm khi q = 13 |
-| `worst_bmh` | `'b' + 'a' * (m-1)` | Trường hợp xấu nhất của Horspool |
+| `best` | `c * 50`, c là `b`, `c`, `d`, `e`, `f` | Trường hợp tốt nhất của cả 4 thuật toán |
+| `worst_bf` | `'a' * (m-1) + c`, c là `b`, `c`, `d`, `e`, `f` | Trường hợp xấu nhất của Vét cạn |
+| `worst_rk` | `'a' * (m-1) + c`, c là `n`, `T`, `G`, `:`, `-` | Mọi cửa sổ xung đột băm khi q = 13 |
+| `worst_bmh` | `c + 'a' * (m-1)`, c là `b`, `c`, `d`, `e`, `f` | Trường hợp xấu nhất của Horspool |
 
 **Làm sạch:**
 
@@ -109,7 +112,7 @@ Mỗi lần mở cửa sổ PowerShell hoặc Terminal mới cần kích hoạt 
 
 ### 3. Tải dữ liệu
 
-Repo chỉ có code, không kèm dữ liệu, nên cần tải file gốc trước khi chạy. Các lệnh dưới đây tạo thư mục `raw_sources/` gồm `bible.txt`, `E.coli` và `viwiki/`. File `large.zip` lấy từ bản lưu trên Internet Archive, vì [trang gốc](https://corpus.canterbury.ac.nz/resources/large.zip) có lúc không truy cập được.
+Bộ test đã có sẵn trong `tests/`, có thể bỏ qua bước này. Chỉ cần tải file gốc khi muốn tạo lại bộ test. Các lệnh dưới đây tạo thư mục `raw_sources/` gồm `bible.txt`, `E.coli` và `viwiki/`. File `large.zip` lấy từ bản lưu trên Internet Archive, vì [trang gốc](https://corpus.canterbury.ac.nz/resources/large.zip) có lúc không truy cập được.
 
 **Windows (PowerShell):**
 
@@ -143,13 +146,13 @@ Các lệnh dưới đây giống nhau trên Windows và macOS.
 python src/test_correctness.py
 ```
 
-### 2. Chuẩn bị dữ liệu
+### 2. Tạo lại bộ test (không bắt buộc)
 
 ```bash
 python src/prepare_data.py
 ```
 
-Lệnh này đọc file gốc trong `raw_sources/` rồi tạo thư mục `data/`. Phải chạy trước khi đo.
+Lệnh này đọc file gốc trong `raw_sources/` rồi tạo lại các tệp trong `tests/`. Seed cố định là 42 nên cùng file gốc thì ra đúng bộ test cũ.
 
 ### 3. Đo thời gian và vẽ đồ thị
 
@@ -162,12 +165,12 @@ Thêm `--quick` vào cả hai lệnh để chạy thử vài giây, kết quả 
 
 ### 4. Xem kết quả
 
-Repo không kèm sẵn kết quả. Thư mục `results/` được tạo ra sau khi chạy lần lượt bước 2 và bước 3:
+Repo không kèm sẵn kết quả. Thư mục `results/` được tạo ra khi chạy:
 
 - `results/summary.csv`: thời gian và số phép so sánh trung bình, độ lệch chuẩn
-- `results/figures/`: 7 đồ thị, mỗi bộ dữ liệu một hình
-- `results/dataset_stats.csv`: kích thước và bảng chữ cái của từng văn bản
-- `results/source_sha256.csv`: SHA-256 của file gốc
+- `results/raw_results.csv`: số liệu thô của mọi lần chạy
+- `results/figures/`: 8 đồ thị theo từng bộ dữ liệu, mỗi thuật toán một ô, và 2 đồ thị so sánh chung `compare_english.png`, `compare_worst_bf.png`
+- `results/dataset_stats.csv`, `results/source_sha256.csv`: thống kê văn bản và SHA-256 của file gốc, chỉ có khi chạy bước 2
 
 ### 5. Thử với văn bản tự nhập
 
@@ -179,6 +182,41 @@ Chọn một thuật toán hoặc chạy cả 4, rồi nhập văn bản và m�
 
 **Lưu ý:** nếu gặp `UnicodeEncodeError` khi in tiếng Việt trên Windows, gõ `$env:PYTHONUTF8=1` rồi chạy lại.
 
+## 🧪 Bộ test
+
+Mỗi loại dữ liệu một thư mục trong `tests/`. Tên tệp ghi rõ loại dữ liệu và kích thước:
+
+| Tệp | Nội dung |
+| :--- | :--- |
+| `<loại>/<loại>_n<n>.txt` | Văn bản T dài n ký tự, nằm trên một dòng, không có ký tự xuống dòng ở cuối |
+| `<loại>/<loại>_n<n>_m<m>_patterns.txt` | 5 mẫu P dài m ký tự dùng với văn bản cùng n, mỗi dòng một mẫu |
+| `small/small_n0-n54_dap_an.csv` | 16 ca nhỏ có đáp án, n từ 0 đến 54 |
+
+Ví dụ `tests/dna/dna_n5000.txt` là văn bản DNA dài 5.000 ký tự, `tests/dna/dna_n5000_m50_patterns.txt` là 5 mẫu dài 50 ký tự của nó.
+
+| Loại | Dữ liệu | n | m |
+| :--- | :--- | :--- | :--- |
+| `english`, `vietnamese`, `dna` | Văn bản thật | 5.000 đến 640.000 | 50 |
+| `binary` | Ngẫu nhiên | 5.000 đến 640.000 | 50 |
+| `best` | Trường hợp tốt nhất | 5.000 đến 640.000 | 50 |
+| `worst_bf`, `worst_rk`, `worst_bmh` | Trường hợp xấu nhất | 1.000 đến 16.000 | n // 10 |
+
+**Cách đọc:**
+
+- Các tệp đều là UTF-8 không BOM. n và m tính theo số ký tự, không phải số byte.
+- Ở bộ `english`, `vietnamese`, `dna`, `binary`, 4 mẫu đầu cắt từ văn bản, mẫu thứ 5 không có trong văn bản.
+- Mẫu có thể bắt đầu hoặc kết thúc bằng dấu cách, nên khi đọc chỉ bỏ ký tự xuống dòng, không dùng `strip()`.
+- Tệp trong `small/` có các cột `id,loai,n,m,text,pattern,positions`. Cột `positions` là đáp án: các vị trí khớp đếm từ 0, cách nhau bằng dấu cách, để trống nếu không khớp.
+
+```python
+with open("tests/dna/dna_n5000.txt", encoding="utf-8") as f:
+    text = f.read()
+with open("tests/dna/dna_n5000_m50_patterns.txt", encoding="utf-8") as f:
+    patterns = f.read().splitlines()
+```
+
+`src/test_correctness.py` đọc tệp trong `small/`, còn `src/benchmark.py` đọc các tệp còn lại.
+
 ## 📁 Cấu trúc thư mục
 
 ```text
@@ -187,11 +225,15 @@ string-matching/
 │   ├── algorithms.py          # 4 thuật toán
 │   ├── string_matching.py     # Nhập văn bản, mẫu và chạy thử
 │   ├── test_correctness.py    # Kiểm thử
-│   ├── prepare_data.py        # Làm sạch dữ liệu
+│   ├── prepare_data.py        # Làm sạch dữ liệu, tạo bộ test
 │   ├── benchmark.py           # Đo thời gian, đếm phép so sánh
 │   └── plot_results.py        # Tổng hợp số liệu, vẽ đồ thị
 ├── raw_sources/               # File gốc tự tải, không đưa lên GitHub
-├── data/                      # Dữ liệu đã làm sạch, tạo ra khi chạy, không đưa lên GitHub
+├── tests/                     # Bộ test theo loại và kích thước
+│   ├── small/                 # Bộ test nhỏ có đáp án
+│   ├── english/, vietnamese/, dna/, binary/
+│   ├── best/                  # Trường hợp tốt nhất
+│   └── worst_bf/, worst_rk/, worst_bmh/
 ├── results/                   # Tạo ra khi chạy, không đưa lên GitHub
 │   ├── raw_results.csv        # Số liệu từng lần đo
 │   ├── summary.csv            # Trung bình, độ lệch chuẩn
