@@ -7,26 +7,30 @@ import statistics
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import LogLocator
 
 from benchmark import RUNS
 from prepare_data import NORMAL_DATASETS, RESULTS_DIR, WORST_DATASETS, write_csv
 
+# cỡ chữ to để chèn vào Word vẫn đọc được
+plt.rcParams["font.size"] = 11
+
 DATASET_TITLES = {
-    "english": "Tiếng Anh (m = 50)",
-    "vietnamese": "Tiếng Việt (m = 50)",
-    "dna": "DNA (m = 50)",
-    "binary": "Nhị phân ngẫu nhiên (m = 50)",
-    "worst_bf": "Ca xấu nhất của Vét cạn: T = aa...a, P = a...ab (m = n/10)",
-    "worst_rk": "Xung đột băm Rabin–Karp: T = aa...a, P = a...an (m = n/10)",
-    "worst_bmh": "Ca xấu nhất của Horspool: T = aa...a, P = ba...a (m = n/10)",
+    "english": "Tiếng Anh, m = 50",
+    "vietnamese": "Tiếng Việt, m = 50",
+    "dna": "DNA, m = 50",
+    "binary": "Nhị phân, m = 50",
+    "worst_bf": "T = aa...a, P = aa...ab, m = n/10",
+    "worst_rk": "T = aa...a, P = aa...an, m = n/10",
+    "worst_bmh": "T = aa...a, P = ba...aa, m = n/10",
 }
 
 STYLES = {
-    "brute_force": ("Vét cạn", "#257de0", "o"),
-    "rabin_karp": ("Rabin–Karp (q = 10^9+7)", "#f47230", "s"),
-    "kmp": ("KMP", "#00b894", "^"),
-    "horspool": ("Horspool", "#f2a600", "D"),
-    "rabin_karp_q13": ("Rabin–Karp (q = 13)", "#ee7fac", "v"),
+    "brute_force": ("Vét cạn", "#1d4ed8"),
+    "rabin_karp": ("Rabin–Karp", "#f97316"),
+    "rabin_karp_q13": ("Rabin–Karp, q = 13", "#444444"),
+    "kmp": ("KMP", "#10b981"),
+    "horspool": ("BMH", "#9d174d"),
 }
 
 # các trường hợp so với đường c*n^2, còn lại so với c*n
@@ -127,84 +131,93 @@ def expected_brute_force(dataset, sizes, effective):
     return curve
 
 
-def draw_panel(ax, dataset, summary, effective, quantity):
-    """Vẽ thời gian hoặc số phép so sánh của một bộ dữ liệu."""
-    for algorithm, (label, color, marker) in STYLES.items():
-        sizes = []
-        means = []
-        stds = []
-        for (row_dataset, row_algorithm, n), s in sorted(summary.items()):
-            if row_dataset == dataset and row_algorithm == algorithm:
-                sizes.append(n)
-                means.append(s[quantity + "_mean"])
-                stds.append(s[quantity + "_std"])
-        if len(sizes) == 0:
-            continue
+def plain_number(value, position):
+    """Ghi 1.000, 1 triệu thay cho 10^3, 10^6 trên trục."""
+    if value >= 1000000:
+        return f"{value / 1000000:.0f} triệu"
+    if value >= 1:
+        return f"{value:,.0f}".replace(",", ".")
+    return f"{value:g}".replace(".", ",")
 
-        # thang log không vẽ được số 0
-        if min(means) == 0:
-            ax.text(0.03, 0.96, f"{label}: 0 phép so sánh,\nkhông vẽ được trên thang log",
-                    transform=ax.transAxes, va="top", fontsize=9, color="#444444")
-            continue
 
-        lower = []
-        for mean, std in zip(means, stds):
-            # đầu dưới của error bar phải lớn hơn 0 trên thang log
-            lower.append(min(std, mean * 0.9))
-        size = 6
-        fill = color
-        # vét cạn hay trùng chỗ với KMP nên vẽ to và rỗng
-        if algorithm == "brute_force":
-            size = 10
-            fill = "none"
-        ax.errorbar(sizes, means, yerr=[lower, stds], label=label, color=color, marker=marker,
-                    markersize=size, markerfacecolor=fill, linestyle="none", capsize=3)
+def draw_panel(ax, dataset, algorithm, summary, effective, quantity):
+    """Vẽ một ô: thời gian hoặc số phép so sánh của một giải thuật."""
+    sizes = []
+    means = []
+    stds = []
+    for (row_dataset, row_algorithm, n), s in sorted(summary.items()):
+        if row_dataset == dataset and row_algorithm == algorithm:
+            sizes.append(n)
+            means.append(s[quantity + "_mean"])
+            stds.append(s[quantity + "_std"])
 
-        # số phép so của Rabin-Karp theo số lần trùng mã băm, không theo n
-        if quantity == "comparisons" and algorithm == "rabin_karp":
-            continue
-        if quantity == "comparisons" and algorithm == "brute_force" and dataset in NORMAL_DATASETS:
-            curve = expected_brute_force(dataset, sizes, effective)
-        elif (dataset, algorithm) in QUADRATIC_CASES:
-            curve = fitted_curve(sizes, means, 2)
-        else:
-            curve = fitted_curve(sizes, means, 1)
-        ax.plot(sizes, curve, color=color, linestyle="--", linewidth=1.2)
-
-    # thang log-log: O(n) có độ dốc 1, O(n^2) có độ dốc 2
-    ax.set_xscale("log")
-    ax.set_yscale("log")
-    ax.set_xlabel("Độ dài văn bản n (thang log)")
     ax.grid(True, color="#dddddd", linewidth=0.6)
     ax.set_axisbelow(True)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
+    # thang log không vẽ được số 0
+    if min(means) == 0:
+        ax.text(0.5, 0.5, "0 phép\nso sánh", transform=ax.transAxes, ha="center", va="center")
+        return
+
+    lower = []
+    for mean, std in zip(means, stds):
+        # đầu dưới của error bar phải lớn hơn 0 trên thang log
+        lower.append(min(std, mean * 0.9))
+    ax.errorbar(sizes, means, yerr=[lower, stds], color=STYLES[algorithm][1], marker="o",
+                markersize=5, linestyle="none", capsize=3)
+
+    # số phép so của Rabin-Karp theo số lần trùng mã băm, không theo n
+    if quantity == "comparisons" and algorithm == "rabin_karp":
+        return
+    if quantity == "comparisons" and algorithm == "brute_force" and dataset in NORMAL_DATASETS:
+        curve = expected_brute_force(dataset, sizes, effective)
+    elif (dataset, algorithm) in QUADRATIC_CASES:
+        curve = fitted_curve(sizes, means, 2)
+    else:
+        curve = fitted_curve(sizes, means, 1)
+    ax.plot(sizes, curve, color="black", linestyle="--", linewidth=1)
+
 
 def draw_dataset(dataset, summary, effective, path, quick):
-    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 5.4))
-    draw_panel(left, dataset, summary, effective, "time")
-    left.set_ylabel("Thời gian trung bình (ms, thang log)")
-    draw_panel(right, dataset, summary, effective, "comparisons")
-    right.set_ylabel("Số phép so sánh ký tự (thang log)")
+    algorithms = []
+    for algorithm in STYLES:
+        for row_dataset, row_algorithm, n in summary:
+            if row_dataset == dataset and row_algorithm == algorithm:
+                algorithms.append(algorithm)
+                break
+
+    # mỗi giải thuật một cột, các ô cùng hàng chung thang để so với nhau
+    fig, axes = plt.subplots(2, len(algorithms), figsize=(7.6, 4.2), sharex=True, sharey="row",
+                             layout="constrained")
+    for column, algorithm in enumerate(algorithms):
+        draw_panel(axes[0][column], dataset, algorithm, summary, effective, "time")
+        draw_panel(axes[1][column], dataset, algorithm, summary, effective, "comparisons")
+        label = STYLES[algorithm][0]
+        # hình này có hai giá trị q nên ghi rõ
+        if dataset == "worst_rk" and algorithm == "rabin_karp":
+            label = "Rabin–Karp, q lớn"
+        axes[0][column].set_title(label, fontsize=11)
+
+    # thang log-log: O(n) có độ dốc 1, O(n^2) có độ dốc 2
+    for ax in axes.flat:
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.xaxis.set_major_formatter(plain_number)
+        ax.yaxis.set_major_formatter(plain_number)
+        ax.yaxis.set_major_locator(LogLocator(numticks=10))
+        ax.minorticks_off()
+        ax.tick_params(labelsize=9.5)
+    axes[0][0].set_ylabel("Thời gian (ms)")
+    axes[1][0].set_ylabel("Số phép so sánh")
+    fig.align_ylabels()
 
     title = DATASET_TITLES[dataset]
     if quick:
         title += "\nCHẠY THỬ, KHÔNG DÙNG LÀM KẾT QUẢ"
-    fig.suptitle(title)
-
-    note = "Điểm: số liệu đo (trung bình ± độ lệch chuẩn). Nét đứt: lý thuyết "
-    if dataset in NORMAL_DATASETS:
-        note += ("c·n; số phép so sánh của Vét cạn là n(1 + 1/(|Σ| − 1)) với |Σ| hiệu dụng.\n"
-                 "Số phép so sánh của Rabin–Karp phụ thuộc số lần khớp, không tỉ lệ với n "
-                 "nên không có đường lý thuyết.")
-    else:
-        note += "c·n² cho thuật toán rơi vào ca xấu nhất, c·n cho các thuật toán còn lại."
-    handles, labels = left.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.075),
-               ncol=len(labels), frameon=False)
-    fig.text(0.5, 0.015, note, ha="center", fontsize=9, color="#444444")
-    fig.tight_layout(rect=(0, 0.13, 1, 1), w_pad=2.5)
+    fig.suptitle(title, fontsize=12)
+    fig.supxlabel("n (hai trục đều dùng thang log)", fontsize=11)
     fig.savefig(path, dpi=200)
     plt.close(fig)
 
