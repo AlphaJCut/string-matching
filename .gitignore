@@ -1,0 +1,13 @@
+# File gốc tải về (nặng, có giấy phép riêng), xem README.md để tải lại
+raw_sources/
+large.zip
+
+# Kết quả chạy thử, không phải số liệu của nhóm
+results/quick/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+GHI_CHU_NHOM.md
