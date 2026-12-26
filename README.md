@@ -205,8 +205,8 @@ string-matching/
 
 ## 🔧 Công nghệ
 
-- Python 3 (thư viện chuẩn)
-- Matplotlib
+- Python 3.11.9 (thư viện chuẩn)
+- Matplotlib 3.10.8
 
 ## 👤 Tác giả
 
