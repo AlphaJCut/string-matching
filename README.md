@@ -242,6 +242,7 @@ string-matching/
 │   ├── machine_info.txt       # Thông tin máy đo
 │   └── figures/               # Đồ thị
 ├── requirements.txt
+├── LICENSE
 └── README.md
 ```
 
@@ -250,12 +251,9 @@ string-matching/
 - Python 3.11.9 (thư viện chuẩn)
 - Matplotlib 3.10.8
 
-## 👤 Tác giả
-
-- **AlphaJCut** - [GitHub](https://github.com/AlphaJCut)
-- `[NHÓM ĐIỀN]`
-- `[NHÓM ĐIỀN]`
-
 ## 📄 License
 
-`[NHÓM ĐIỀN]`
+Mã nguồn dùng giấy phép [MIT](LICENSE). Giấy phép này không áp dụng cho dữ liệu lấy từ nguồn khác trong `tests/`:
+
+- `tests/vietnamese/`: trích từ Wikipedia tiếng Việt qua [corpus.viwiki](https://github.com/undertheseanlp/corpus.viwiki), đã làm sạch, theo [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/deed.vi).
+- `tests/english/`, `tests/dna/`: trích từ `bible.txt` và `E.coli` của [Canterbury Large Corpus](https://corpus.canterbury.ac.nz/descriptions/), trang nguồn không ghi giấy phép.
